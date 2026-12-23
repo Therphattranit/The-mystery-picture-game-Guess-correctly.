@@ -4,46 +4,64 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>เกมเปิดแผ่นป้ายทายภาพ | Image Reveal Grid Game</title>
-    
-    <!-- Google Fonts: Prompt สำหรับภาษาไทยที่อ่านง่ายและทันสมัย -->
+
+    <!-- Google Fonts: Kanit & Prompt สำหรับภาษาไทยที่อ่านง่ายและทันสมัย -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
-        /* ตั้งค่าฟอนต์หลักและเต็มหน้าจอ 100vw x 100vh */
+        /* ตั้งค่าฟอนต์หลักและเต็มหน้าจอ 100vw x 100vh แบบไม่มีแถบเลื่อน */
         html, body {
-            font-family: 'Prompt', sans-serif;
+            font-family: 'Prompt', 'Kanit', system-ui, -apple-system, sans-serif;
             margin: 0;
             padding: 0;
             width: 100vw;
             height: 100vh;
             overflow: hidden;
-            background: #1e293b;
+            background: linear-gradient(135deg, #fce7f3 0%, #e0e7ff 50%, #ccfbf1 100%);
             color: #334155;
         }
 
-        /* สไตล์ Glassmorphism สำหรับ Drawer และปุ่มลอย */
+        /* สไตล์ Glassmorphism สำหรับแผงควบคุมพิธีกร (Slide-Over Drawer) */
         .glass-drawer {
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(18px);
-            -webkit-backdrop-filter: blur(18px);
-            border-left: 1px solid rgba(255, 255, 255, 0.9);
-            box-shadow: -8px 0 36px rgba(15, 23, 42, 0.18);
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-left: 1px solid rgba(255, 255, 255, 0.95);
+            box-shadow: -10px 0 40px rgba(15, 23, 42, 0.16);
         }
 
-        /* สไตล์แผ่นป้าย (Tiles) และแอนิเมชันการเปิด */
+        /* กระดานเกม: โหมดเต็มจอ (Default) */
+        .board-full {
+            width: 100vw;
+            height: 100vh;
+            border-radius: 0;
+            box-shadow: none;
+        }
+
+        /* กระดานเกม: โหมดสี่เหลี่ยมจัตุรัส 1:1 กึ่งกลางหน้าจอ */
+        .board-square {
+            width: min(100vw, 100vh);
+            height: min(100vw, 100vh);
+            border-radius: 0;
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+        }
+
+        /* สไตล์แผ่นป้าย (Tiles) ปิดสนิท 100% ไร้ช่องว่าง ไร้มุมโค้งด้านใน */
         .game-tile {
             perspective: 1000px;
             cursor: pointer;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
+            margin: 0;
+            padding: 0;
         }
 
         .tile-inner {
@@ -54,13 +72,12 @@
             transform-style: preserve-3d;
         }
 
-        /* เมื่อแผ่นป้ายถูกเปิด */
         .game-tile.revealed {
             pointer-events: none;
         }
 
         .game-tile.revealed .tile-inner {
-            transform: rotateY(180deg) scale(0.85);
+            transform: rotateY(180deg) scale(0.88);
             opacity: 0;
         }
 
@@ -72,21 +89,23 @@
             justify-content: center;
             border-radius: 0;
             border: none;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45);
-            transition: filter 0.2s ease;
+            /* เส้นแบ่งบางๆ ด้านในแทน gap เพื่อไม่ให้ภาพปริศนาลอดออกมา */
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+            transition: filter 0.18s ease, box-shadow 0.18s ease;
             position: relative;
             overflow: hidden;
         }
 
-        /* สีพาสเทลทึบแสงสลับกันบนแผ่นป้าย ปิดบังภาพด้านหลังสนิท 100% */
+        /* ชุดสีพาสเทลทึบแสงสลับกันบนแผ่นป้าย ปิดบังภาพ 100% */
         .game-tile:nth-child(5n+1) .tile-front { background: linear-gradient(135deg, #fbcfe8, #f9a8d4); color: #831843; }
         .game-tile:nth-child(5n+2) .tile-front { background: linear-gradient(135deg, #c7d2fe, #a5b4fc); color: #312e81; }
         .game-tile:nth-child(5n+3) .tile-front { background: linear-gradient(135deg, #a7f3d0, #6ee7b7); color: #064e3b; }
         .game-tile:nth-child(5n+4) .tile-front { background: linear-gradient(135deg, #fde68a, #fcd34d); color: #78350f; }
         .game-tile:nth-child(5n+5) .tile-front { background: linear-gradient(135deg, #bae6fd, #7dd3fc); color: #0c4a6e; }
 
+        /* Hover ปรับความสว่างเท่านั้น ไม่หดตัวหรือเผยขอบภาพ */
         .game-tile:hover:not(.revealed) .tile-front {
-            filter: brightness(1.06);
+            filter: brightness(1.07);
             box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
             z-index: 5;
         }
@@ -95,21 +114,21 @@
             filter: brightness(0.95);
         }
 
-        /* แอนิเมชันเมื่อสุ่มเปิด */
+        /* แอนิเมชันเมื่อสุ่มเปิด 1 ช่อง */
         @keyframes highlightPulse {
-            0% { transform: scale(1); filter: brightness(1); }
-            50% { transform: scale(1.05); filter: brightness(1.28); box-shadow: inset 0 0 24px rgba(255, 255, 255, 0.9); }
-            100% { transform: scale(1); filter: brightness(1); }
+            0% { filter: brightness(1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
+            50% { filter: brightness(1.24); box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.95), inset 0 0 28px rgba(255, 255, 255, 0.75); }
+            100% { filter: brightness(1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
         }
         .tile-picking .tile-front {
-            animation: highlightPulse 0.3s ease infinite;
+            animation: highlightPulse 0.28s ease infinite;
             z-index: 10;
         }
 
-        /* ปุ่มสไตล์น่ารักมีมิติ */
+        /* ปุ่มสไตล์พาสเทลมีมิติ */
         .btn-pastel {
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 3px 0 rgba(0, 0, 0, 0.08);
+            transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+            box-shadow: 0 3px 0 rgba(15, 23, 42, 0.08);
         }
         .btn-pastel:hover {
             transform: translateY(-1px);
@@ -117,66 +136,67 @@
         }
         .btn-pastel:active {
             transform: translateY(2px);
-            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.08);
+            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.08);
         }
 
-        /* ปรับแต่ง Scrollbar สำหรับ Drawer และคิวภาพ */
+        /* Scrollbar ขนาดเล็กสะอาดตา */
         .custom-scrollbar::-webkit-scrollbar {
             height: 6px;
             width: 6px;
         }
         .custom-scrollbar::-webkit-scrollbar-track {
-            background: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.35);
             border-radius: 10px;
         }
         .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: rgba(148, 163, 184, 0.5);
+            background: rgba(148, 163, 184, 0.55);
             border-radius: 10px;
         }
 
-        /* แอนิเมชันป้ายคำเฉลย */
+        /* แอนิเมชันป้ายคำเฉลยและกล่องยืนยัน */
         @keyframes popIn {
-            0% { opacity: 0; transform: translate(-50%, 16px) scale(0.88); }
+            0% { opacity: 0; transform: translate(-50%, 16px) scale(0.9); }
             100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
         }
         .animate-pop {
-            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            animation: popIn 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
     </style>
 </head>
-<body>
+<body class="w-screen h-screen overflow-hidden flex items-center justify-center relative">
 
-    <!-- กระดานภาพปริศนา + ตารางแผ่นป้ายเต็มหน้าจอ 100vw x 100vh ไม่มีสิ่งใดบัง -->
-    <main id="board-wrapper" class="fixed inset-0 w-screen h-screen overflow-hidden bg-slate-900 select-none">
+    <!-- พื้นที่หลักแสดงกระดานภาพปริศนา + ตารางแผ่นป้ายเต็มหน้าจอ -->
+    <main id="board-wrapper" class="relative overflow-hidden bg-slate-900 select-none board-full transition-all duration-300">
         <!-- รูปภาพปริศนาด้านหลัง -->
-        <img id="mystery-image" src="" alt="ภาพปริศนา" class="w-full h-full object-cover bg-white transition-opacity duration-300" />
+        <img id="mystery-image" src="" alt="ภาพปริศนา" class="w-full h-full object-cover bg-white block transition-opacity duration-300" />
 
-        <!-- ตารางแผ่นป้ายคลุมทับแบบปิดสนิท 100% -->
+        <!-- ตารางแผ่นป้ายคลุมทับแบบปิดสนิท 100% (gap: 0, p: 0) -->
         <div id="grid-overlay" class="absolute inset-0 w-full h-full overflow-hidden grid gap-0 p-0">
-            <!-- แผ่นป้ายจะถูกสร้างด้วย JavaScript -->
+            <!-- แผ่นป้ายถูกสร้างด้วย JavaScript -->
         </div>
 
-        <!-- ป้ายแสดงคำเฉลยแบบ Overlay (ซ่อนอยู่จนกว่าพิธีกรจะกดแสดง) -->
+        <!-- ป้ายแสดงคำเฉลยแบบ Overlay (ซ่อนไว้จนกว่าพิธีกรจะกดแสดง) -->
         <div id="answer-banner" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 w-[90%] max-w-md z-30 animate-pop">
             <div class="bg-white/95 backdrop-blur-md border-2 border-amber-300 rounded-2xl px-5 py-3 shadow-2xl flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3 overflow-hidden">
-                    <span class="text-2xl">🎉</span>
+                    <span class="text-2xl shrink-0">🎉</span>
                     <div class="truncate">
                         <p class="text-[11px] font-semibold text-amber-600 uppercase tracking-wider">คำเฉลย</p>
                         <p id="answer-display-text" class="text-lg font-bold text-slate-800 truncate">...</p>
                     </div>
                 </div>
-                <button onclick="hideAnswerBanner()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors">
+                <button type="button" onclick="hideAnswerBanner()" title="ปิดป้ายคำเฉลย"
+                    class="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition-colors shrink-0">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
         </div>
     </main>
 
-    <!-- ปุ่มไอคอนเปิดแผงควบคุมมุมขวาบน (เล็กและโปร่งแสง ไม่รบกวนตาราง) -->
-    <button id="btn-open-drawer" onclick="toggleDrawer()" title="เปิดแผงควบคุมพิธีกร (H / Space)"
-        class="fixed top-4 right-4 z-40 w-11 h-11 rounded-full bg-white/70 hover:bg-white backdrop-blur-md border border-white/80 shadow-lg text-slate-700 hover:text-purple-600 flex items-center justify-center opacity-40 hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95">
-        <i class="fa-solid fa-sliders text-base"></i>
+    <!-- ปุ่มไอคอนเปิดแผงควบคุมมุมขวาบน (เล็ก โปร่งแสง ไม่รบกวนตาราง) -->
+    <button type="button" id="btn-open-drawer" onclick="toggleDrawer()" title="เปิดแผงควบคุมพิธีกร (H / Space)"
+        class="fixed top-4 right-4 z-40 w-11 h-11 rounded-full bg-white/75 hover:bg-white backdrop-blur-md border border-white/90 shadow-lg text-slate-700 hover:text-purple-600 flex items-center justify-center opacity-40 hover:opacity-100 transition-all duration-200 hover:scale-105 active:scale-95">
+        <i class="fa-solid fa-gear text-base"></i>
     </button>
 
     <!-- Backdrop โปร่งแสงสำหรับคลิกปิด Drawer -->
@@ -186,12 +206,12 @@
 
     <!-- แผงควบคุมพิธีกรแบบ Slide-Over Drawer (ซ่อนไว้ด้านขวาเป็นค่าเริ่มต้น) -->
     <aside id="host-drawer"
-        class="fixed top-0 right-0 z-50 h-full w-[300px] sm:w-[340px] max-w-[90vw] glass-drawer translate-x-full pointer-events-none transition-transform duration-300 ease-out flex flex-col">
-        
+        class="fixed top-0 right-0 z-50 h-full w-[310px] sm:w-[350px] max-w-[92vw] glass-drawer translate-x-full pointer-events-none transition-transform duration-300 ease-out flex flex-col">
+
         <!-- ส่วนหัว Drawer -->
-        <div class="px-4 py-3.5 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white/40">
+        <div class="px-4 py-3.5 border-b border-slate-200/70 flex items-center justify-between shrink-0 bg-white/45">
             <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-sm shadow">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center text-white text-sm shadow">
                     <i class="fa-solid fa-sliders"></i>
                 </div>
                 <div>
@@ -199,50 +219,70 @@
                     <p id="counter-text" class="text-[11px] font-medium text-purple-600">เปิดแล้ว: 0 / 16 ช่อง</p>
                 </div>
             </div>
-            <button onclick="closeDrawer()" title="ปิดแผงควบคุม (Esc)"
-                class="w-8 h-8 rounded-full bg-white/80 hover:bg-rose-50 text-slate-500 hover:text-rose-500 border border-slate-200/80 flex items-center justify-center transition-colors">
+            <button type="button" onclick="closeDrawer()" title="ปิดแผงควบคุม (Esc)"
+                class="w-8 h-8 rounded-full bg-white/85 hover:bg-rose-50 text-slate-500 hover:text-rose-500 border border-slate-200/80 flex items-center justify-center transition-colors">
                 <i class="fa-solid fa-xmark text-sm"></i>
             </button>
         </div>
 
-        <!-- เนื้อหาภายใน Drawer (เลื่อนขึ้นลงได้) -->
+        <!-- เนื้อหาภายใน Drawer -->
         <div class="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-col gap-3.5">
 
             <!-- 1. ปุ่มแอคชันหลักของเกม -->
             <div class="grid grid-cols-2 gap-2">
-                <button onclick="revealRandomTile()" class="btn-pastel col-span-2 bg-gradient-to-r from-amber-400 to-orange-400 text-white font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm">
+                <button type="button" onclick="revealRandomTile()"
+                    class="btn-pastel col-span-2 bg-gradient-to-r from-amber-400 to-orange-400 text-white font-semibold py-2.5 rounded-xl flex items-center justify-center gap-2 text-sm">
                     <i class="fa-solid fa-dice text-base"></i> สุ่มเปิด 1 ช่อง
                 </button>
 
-                <button onclick="revealAllTiles()" class="btn-pastel bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 text-xs">
+                <button type="button" onclick="revealAllTiles()"
+                    class="btn-pastel bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 text-xs">
                     <i class="fa-solid fa-lock-open"></i> เฉลยทั้งหมด
                 </button>
 
-                <button onclick="resetTiles()" class="btn-pastel bg-gradient-to-r from-rose-400 to-pink-500 text-white font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 text-xs">
-                    <i class="fa-solid fa-rotate-left"></i> ปิด / รีเซ็ต
+                <button type="button" onclick="resetTiles()"
+                    class="btn-pastel bg-gradient-to-r from-rose-400 to-pink-500 text-white font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 text-xs">
+                    <i class="fa-solid fa-rotate-left"></i> ปิดทั้งหมด / รีเซ็ต
                 </button>
             </div>
 
-            <!-- 2. เลือกขนาดตาราง -->
-            <div class="bg-white/65 rounded-2xl p-3 border border-white">
-                <label class="text-[11px] font-semibold text-slate-500 block mb-2">
-                    <i class="fa-solid fa-border-all mr-1 text-purple-500"></i> ขนาดตารางแผ่นป้าย
-                </label>
-                <div class="grid grid-cols-3 gap-1.5">
-                    <button onclick="changeGridSize(3)" data-size="3" class="grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">
-                        3 × 3<span class="block text-[9px] font-normal">(9 ช่อง)</span>
-                    </button>
-                    <button onclick="changeGridSize(4)" data-size="4" class="grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-purple-500 text-white border border-purple-500">
-                        4 × 4<span class="block text-[9px] font-normal">(16 ช่อง)</span>
-                    </button>
-                    <button onclick="changeGridSize(5)" data-size="5" class="grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">
-                        5 × 5<span class="block text-[9px] font-normal">(25 ช่อง)</span>
-                    </button>
+            <!-- 2. ขนาดตารางและรูปแบบกระดาน -->
+            <div class="bg-white/70 rounded-2xl p-3 border border-white flex flex-col gap-2.5">
+                <div>
+                    <label class="text-[11px] font-semibold text-slate-500 block mb-1.5">
+                        <i class="fa-solid fa-border-all mr-1 text-purple-500"></i> ขนาดตารางแผ่นป้าย
+                    </label>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="changeGridSize(3)" data-size="3" class="grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">
+                            3 × 3<span class="block text-[9px] font-normal">(9 ช่อง)</span>
+                        </button>
+                        <button type="button" onclick="changeGridSize(4)" data-size="4" class="grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-purple-500 text-white border border-purple-500">
+                            4 × 4<span class="block text-[9px] font-normal">(16 ช่อง)</span>
+                        </button>
+                        <button type="button" onclick="changeGridSize(5)" data-size="5" class="grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200">
+                            5 × 5<span class="block text-[9px] font-normal">(25 ช่อง)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- สลับโหมดกระดาน เต็มจอ / สี่เหลี่ยมจัตุรัส 1:1 -->
+                <div class="pt-1 border-t border-slate-200/60">
+                    <label class="text-[11px] font-semibold text-slate-500 block mb-1.5">
+                        <i class="fa-solid fa-crop-simple mr-1 text-indigo-500"></i> รูปแบบกระดาน
+                    </label>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button type="button" onclick="setBoardLayout('full')" data-layout="full" class="layout-btn btn-pastel py-1.5 rounded-xl text-xs font-semibold bg-indigo-500 text-white border border-indigo-500 flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-maximize"></i> เต็มจอ
+                        </button>
+                        <button type="button" onclick="setBoardLayout('square')" data-layout="square" class="layout-btn btn-pastel py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 flex items-center justify-center gap-1.5">
+                            <i class="fa-regular fa-square"></i> จัตุรัส 1:1
+                        </button>
+                    </div>
                 </div>
             </div>
 
             <!-- 3. ช่องใส่คำเฉลย (ซ่อนไว้จนกว่าจะกดแสดง) -->
-            <div class="bg-white/65 rounded-2xl p-3 border border-white flex flex-col gap-2">
+            <div class="bg-white/70 rounded-2xl p-3 border border-white flex flex-col gap-2">
                 <label class="text-[11px] font-semibold text-slate-500">
                     <i class="fa-solid fa-lightbulb text-amber-500 mr-1"></i> คำเฉลยประจำข้อนี้ (ซ่อนไว้)
                 </label>
@@ -254,32 +294,34 @@
                         <i id="answer-mask-icon" class="fa-regular fa-eye-slash text-xs"></i>
                     </button>
                 </div>
-                <button onclick="toggleAnswerBanner()" id="btn-show-answer"
+                <button type="button" onclick="toggleAnswerBanner()" id="btn-show-answer"
                     class="btn-pastel w-full bg-indigo-500 hover:bg-indigo-600 text-white font-semibold py-2 rounded-xl text-xs flex items-center justify-center gap-1.5">
                     <i class="fa-regular fa-eye"></i> แสดงคำเฉลย
                 </button>
             </div>
 
             <!-- 4. คลังโจทย์ & อัปโหลดรูปภาพ -->
-            <div class="bg-white/65 rounded-2xl p-3 border border-white flex flex-col gap-2.5">
+            <div class="bg-white/70 rounded-2xl p-3 border border-white flex flex-col gap-2.5">
                 <div class="flex items-center justify-between">
-                    <label class="text-[11px] font-semibold text-slate-500">
-                        <i class="fa-regular fa-images mr-1 text-sky-500"></i> คลังโจทย์ (<span id="total-images-count">0</span> รูป)
+                    <label id="question-indicator" class="text-[11px] font-semibold text-slate-600">
+                        <i class="fa-regular fa-images mr-1 text-sky-500"></i> ข้อที่ 1 / 3
                     </label>
-                    <button onclick="deleteCurrentImage()" id="btn-delete-img" title="ลบรูปปัจจุบัน" class="text-[11px] text-rose-500 hover:text-rose-700 font-medium">
+                    <button type="button" onclick="deleteCurrentImage()" id="btn-delete-img" title="ลบรูปปัจจุบัน" class="text-[11px] text-rose-500 hover:text-rose-700 font-medium">
                         <i class="fa-regular fa-trash-can"></i> ลบข้อนี้
                     </button>
                 </div>
 
                 <!-- สลับข้อก่อนหน้า / ถัดไป -->
                 <div class="flex items-center justify-between gap-1.5">
-                    <button onclick="prevImage()" class="btn-pastel bg-white hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 shrink-0">
+                    <button type="button" onclick="prevImage()" title="ข้อก่อนหน้า"
+                        class="btn-pastel bg-white hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 shrink-0">
                         <i class="fa-solid fa-chevron-left"></i>
                     </button>
                     <div id="queue-dots" class="flex items-center gap-1 overflow-x-auto custom-scrollbar py-0.5 px-1 flex-1 justify-center">
                         <!-- สร้างด้วย JS -->
                     </div>
-                    <button onclick="nextImage()" class="btn-pastel bg-white hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 shrink-0">
+                    <button type="button" onclick="nextImage()" title="ข้อถัดไป"
+                        class="btn-pastel bg-white hover:bg-slate-50 text-slate-700 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 shrink-0">
                         <i class="fa-solid fa-chevron-right"></i>
                     </button>
                 </div>
@@ -292,30 +334,65 @@
                 <p class="text-[10px] text-slate-500 text-center -mt-1">รองรับ JPG, PNG, GIF, WebP (เลือกหลายรูปได้)</p>
             </div>
 
-            <!-- 5. ตั้งค่าเสียงและเต็มจอ -->
+            <!-- 5. ระบบบันทึกข้อมูล (localStorage Save / Clear) -->
+            <div class="bg-emerald-50/75 rounded-2xl p-3 border border-emerald-200/80 flex flex-col gap-2">
+                <button type="button" onclick="saveGameState()"
+                    class="btn-pastel w-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-2">
+                    <span>💾</span> บันทึกข้อมูล (Save)
+                </button>
+                <button type="button" onclick="openClearConfirmModal()"
+                    class="btn-pastel w-full bg-white hover:bg-rose-50 text-rose-500 border border-rose-200 font-semibold py-1.5 rounded-xl text-[11px] flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-broom"></i> ล้างค่าที่บันทึก
+                </button>
+            </div>
+
+            <!-- 6. ตั้งค่าเสียงและเต็มจอ -->
             <div class="grid grid-cols-2 gap-2">
-                <button id="btn-sound" onclick="toggleSound()"
+                <button type="button" id="btn-sound" onclick="toggleSound()"
                     class="btn-pastel bg-white/90 hover:bg-white text-slate-700 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200">
                     <i id="sound-icon" class="fa-solid fa-volume-high text-emerald-500"></i>
                     <span id="sound-label">เสียง: เปิด</span>
                 </button>
 
-                <button id="btn-fullscreen" onclick="toggleFullscreen()"
+                <button type="button" id="btn-fullscreen" onclick="toggleFullscreen()"
                     class="btn-pastel bg-white/90 hover:bg-white text-slate-700 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 border border-slate-200">
                     <i id="fullscreen-icon" class="fa-solid fa-expand text-indigo-500"></i>
                     <span id="fullscreen-label">เต็มจอ</span>
                 </button>
             </div>
 
-            <p class="text-[10px] text-slate-400 text-center pt-1">
+            <p class="text-[10px] text-slate-400 text-center pt-1 pb-2">
                 ทางลัด: กด <kbd class="px-1.5 py-0.5 bg-white rounded border border-slate-200 text-slate-600 font-semibold">H</kbd> หรือ <kbd class="px-1.5 py-0.5 bg-white rounded border border-slate-200 text-slate-600 font-semibold">Space</kbd> เพื่อเปิด/ปิดแผงควบคุม
             </p>
         </div>
     </aside>
 
-    <!-- ข้อความแจ้งเตือนแบบ Toast (แทนการใช้ alert) -->
-    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-opacity duration-300">
-        <div class="bg-slate-800/90 backdrop-blur text-white px-5 py-2.5 rounded-full shadow-xl text-sm font-medium flex items-center gap-2">
+    <!-- กล่องยืนยันการล้างค่าที่บันทึก (แทน confirm() เพื่อความปลอดภัยและสวยงาม) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border border-slate-100 text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center mx-auto mb-3 text-xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800 mb-1">ล้างค่าที่บันทึกทั้งหมด?</h3>
+            <p class="text-xs text-slate-500 mb-5 leading-relaxed">
+                ข้อมูลรูปภาพที่อัปโหลด คำเฉลย และสถานะแผ่นป้ายที่บันทึกไว้จะถูกลบ และระบบจะคืนค่าเป็นภาพตัวอย่างเริ่มต้น 3 ข้อครับ
+            </p>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="closeClearConfirmModal()"
+                    class="btn-pastel py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">
+                    ยกเลิก
+                </button>
+                <button type="button" onclick="confirmClearSavedData()"
+                    class="btn-pastel py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-xs font-semibold">
+                    ยืนยันการล้างค่า
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ข้อความแจ้งเตือนแบบ Toast -->
+    <div id="toast-box" class="fixed top-5 left-1/2 -translate-x-1/2 z-[80] pointer-events-none opacity-0 transition-opacity duration-300">
+        <div class="bg-slate-800/92 backdrop-blur text-white px-5 py-2.5 rounded-full shadow-xl text-sm font-medium flex items-center gap-2 whitespace-nowrap">
             <i id="toast-icon" class="fa-solid fa-circle-info text-amber-400"></i>
             <span id="toast-message">ข้อความแจ้งเตือน</span>
         </div>
@@ -323,77 +400,242 @@
 
     <script>
         /* ==========================================================================
-           1. สร้างภาพตัวอย่าง (Built-in SVG Artwork) เพื่อให้ลองเล่นได้ทันที
+           1. ค่าคงที่และภาพตัวอย่างเริ่มต้น (Built-in Inline SVG ใช้งานออฟไลน์ 100%)
            ========================================================================== */
-        function createSvgDataUrl(bgColors, emoji, titleText, subtitleText) {
+        const STORAGE_KEY = 'imageRevealGameState_v1';
+
+        function createSvgDataUrl(bgColors, accentColor, svgIllustration, titleText, subtitleText) {
             const svg = `
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800">
                 <defs>
-                    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stop-color="${bgColors[0]}" />
                         <stop offset="100%" stop-color="${bgColors[1]}" />
                     </linearGradient>
                 </defs>
-                <rect width="800" height="600" fill="url(#bg)"/>
-                <circle cx="150" cy="120" r="80" fill="rgba(255,255,255,0.25)"/>
-                <circle cx="680" cy="480" r="120" fill="rgba(255,255,255,0.2)"/>
-                <circle cx="400" cy="270" r="145" fill="rgba(255,255,255,0.55)"/>
-                <text x="400" y="325" font-size="180" text-anchor="middle" dominant-baseline="middle">${emoji}</text>
-                <text x="400" y="485" font-family="Prompt, sans-serif" font-size="38" font-weight="bold" fill="#334155" text-anchor="middle">${titleText}</text>
-                <text x="400" y="530" font-family="Prompt, sans-serif" font-size="22" fill="#475569" text-anchor="middle">${subtitleText}</text>
+                <rect width="800" height="800" fill="url(#bgGrad)" />
+                <circle cx="130" cy="140" r="95" fill="rgba(255,255,255,0.28)" />
+                <circle cx="690" cy="650" r="130" fill="rgba(255,255,255,0.22)" />
+                <circle cx="670" cy="160" r="55" fill="${accentColor}" opacity="0.28" />
+                <circle cx="400" cy="360" r="200" fill="rgba(255,255,255,0.62)" />
+                ${svgIllustration}
+                <text x="400" y="645" font-family="Prompt, Kanit, sans-serif" font-size="48" font-weight="700" fill="#1e293b" text-anchor="middle">${titleText}</text>
+                <text x="400" y="698" font-family="Prompt, Kanit, sans-serif" font-size="26" font-weight="400" fill="#475569" text-anchor="middle">${subtitleText}</text>
             </svg>`;
             return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
 
-        // คลังโจทย์เริ่มต้น
-        let quizQueue = [
-            {
-                src: createSvgDataUrl(['#ffecd2', '#fcb69f'], '🐱', 'แมวส้มจอมซน', 'สัตว์เลี้ยงสุดน่ารัก'),
-                answer: 'น้องแมวส้ม'
-            },
-            {
-                src: createSvgDataUrl(['#a1c4fd', '#c2e9fb'], '🚀', 'ยานอวกาศ', 'พุ่งทะยานสู่ดวงดาว'),
-                answer: 'จรวด / ยานอวกาศ'
-            },
-            {
-                src: createSvgDataUrl(['#d4fc79', '#96e6a1'], '🍉', 'แตงโมฉ่ำๆ', 'ผลไม้คลายร้อน'),
-                answer: 'แตงโม'
-            }
-        ];
+        function getDefaultQuestions() {
+            // น้องแมวส้ม (Orange Cat)
+            const catSvg = `
+                <polygon points="295,295 320,205 375,260" fill="#fb923c" stroke="#9a3412" stroke-width="6" stroke-linejoin="round"/>
+                <polygon points="318,272 328,230 356,258" fill="#fdba74"/>
+                <polygon points="505,295 480,205 425,260" fill="#fb923c" stroke="#9a3412" stroke-width="6" stroke-linejoin="round"/>
+                <polygon points="482,272 472,230 444,258" fill="#fdba74"/>
+                <ellipse cx="400" cy="375" rx="135" ry="118" fill="#fb923c" stroke="#9a3412" stroke-width="6"/>
+                <path d="M380 264 L388 300 M400 260 L400 306 M420 264 L412 300" stroke="#c2410c" stroke-width="8" stroke-linecap="round"/>
+                <ellipse cx="400" cy="410" rx="58" ry="42" fill="#fff7ed"/>
+                <circle cx="348" cy="360" r="16" fill="#1e293b"/>
+                <circle cx="353" cy="354" r="5" fill="#ffffff"/>
+                <circle cx="452" cy="360" r="16" fill="#1e293b"/>
+                <circle cx="457" cy="354" r="5" fill="#ffffff"/>
+                <circle cx="315" cy="395" r="18" fill="#fda4af" opacity="0.65"/>
+                <circle cx="485" cy="395" r="18" fill="#fda4af" opacity="0.65"/>
+                <polygon points="388,392 412,392 400,408" fill="#f43f5e"/>
+                <path d="M376 416 Q400 434 400 408 Q400 434 424 416" fill="none" stroke="#9a3412" stroke-width="5" stroke-linecap="round"/>
+                <path d="M295 385 L235 372 M295 403 L232 405 M505 385 L565 372 M505 403 L568 405" stroke="#9a3412" stroke-width="4" stroke-linecap="round"/>
+            `;
+
+            // เพนกวินน้อย (Little Penguin)
+            const penguinSvg = `
+                <ellipse cx="345" cy="512" rx="34" ry="18" fill="#fb923c" stroke="#9a3412" stroke-width="5"/>
+                <ellipse cx="455" cy="512" rx="34" ry="18" fill="#fb923c" stroke="#9a3412" stroke-width="5"/>
+                <ellipse cx="278" cy="392" rx="28" ry="68" transform="rotate(24 278 392)" fill="#1e293b"/>
+                <ellipse cx="522" cy="392" rx="28" ry="68" transform="rotate(-24 522 392)" fill="#1e293b"/>
+                <ellipse cx="400" cy="378" rx="122" ry="145" fill="#1e293b"/>
+                <ellipse cx="400" cy="408" rx="88" ry="102" fill="#f8fafc"/>
+                <circle cx="355" cy="322" r="36" fill="#f8fafc"/>
+                <circle cx="445" cy="322" r="36" fill="#f8fafc"/>
+                <circle cx="358" cy="320" r="14" fill="#0f172a"/>
+                <circle cx="362" cy="315" r="4.5" fill="#ffffff"/>
+                <circle cx="442" cy="320" r="14" fill="#0f172a"/>
+                <circle cx="446" cy="315" r="4.5" fill="#ffffff"/>
+                <circle cx="322" cy="350" r="15" fill="#fda4af" opacity="0.7"/>
+                <circle cx="478" cy="350" r="15" fill="#fda4af" opacity="0.7"/>
+                <polygon points="374,344 426,344 400,382" fill="#f59e0b" stroke="#b45309" stroke-width="4" stroke-linejoin="round"/>
+                <path d="M322 415 Q400 448 478 415" fill="none" stroke="#38bdf8" stroke-width="24" stroke-linecap="round"/>
+                <path d="M442 428 L458 492" stroke="#0284c7" stroke-width="20" stroke-linecap="round"/>
+            `;
+
+            // คัพเค้กสตรอว์เบอร์รี (Strawberry Cupcake)
+            const cupcakeSvg = `
+                <polygon points="295,410 505,410 475,525 325,525" fill="#f472b6" stroke="#be185d" stroke-width="6" stroke-linejoin="round"/>
+                <path d="M340 410 L352 525 M400 410 L400 525 M460 410 L448 525" stroke="#be185d" stroke-width="4" opacity="0.45"/>
+                <path d="M275 405 C275 340, 345 315, 400 315 C455 315, 525 340, 525 405 C525 426, 495 435, 470 422 C448 438, 420 438, 400 422 C380 438, 352 438, 330 422 C305 435, 275 426, 275 405 Z" fill="#fff1f2" stroke="#e11d48" stroke-width="5"/>
+                <path d="M310 342 C310 290, 355 268, 400 268 C445 268, 490 290, 490 342" fill="#fce7f3" stroke="#e11d48" stroke-width="5"/>
+                <circle cx="342" cy="368" r="8" fill="#fbbf24"/>
+                <circle cx="458" cy="372" r="8" fill="#34d399"/>
+                <circle cx="392" cy="340" r="8" fill="#60a5fa"/>
+                <circle cx="428" cy="390" r="7" fill="#a78bfa"/>
+                <circle cx="362" cy="396" r="7" fill="#fb7185"/>
+                <path d="M400 218 C365 218, 360 278, 400 300 C440 278, 435 218, 400 218 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="5"/>
+                <path d="M392 240 L394 246 M412 246 L410 252 M400 268 L400 274" stroke="#fef08a" stroke-width="4" stroke-linecap="round"/>
+                <path d="M400 218 C382 198, 366 210, 384 222 M400 218 C418 198, 434 210, 416 222" fill="#4ade80" stroke="#15803d" stroke-width="4" stroke-linejoin="round"/>
+            `;
+
+            return [
+                {
+                    src: createSvgDataUrl(['#ffedd5', '#fdba74'], '#fb923c', catSvg, 'น้องแมวส้ม', 'สัตว์เลี้ยงแสนซนสุดน่ารัก'),
+                    answer: 'น้องแมวส้ม'
+                },
+                {
+                    src: createSvgDataUrl(['#dbeafe', '#93c5fd'], '#38bdf8', penguinSvg, 'เพนกวินน้อย', 'นกน้อยแห่งขั้วโลกใต้'),
+                    answer: 'เพนกวินน้อย'
+                },
+                {
+                    src: createSvgDataUrl(['#fce7f3', '#fbcfe8'], '#f43f5e', cupcakeSvg, 'คัพเค้กสตรอว์เบอร์รี', 'ขนมหวานสีชมพูแสนอร่อย'),
+                    answer: 'คัพเค้กสตรอว์เบอร์รี'
+                }
+            ];
+        }
 
         /* ==========================================================================
            2. สถานะของเกม (Game State)
            ========================================================================== */
+        let quizQueue = getDefaultQuestions();
         let currentIndex = 0;
         let gridSize = 4;
+        let boardLayout = 'full'; // 'full' | 'square'
         let revealedTiles = new Set();
         let soundEnabled = true;
         let isPickingRandom = false;
         let isDrawerOpen = false;
 
         /* ==========================================================================
-           3. ควบคุมการเปิด/ปิดแผงควบคุมพิธีกร (Slide-Over Drawer)
+           3. ระบบบันทึกข้อมูล (localStorage Persistence)
+           ========================================================================== */
+        function saveGameState() {
+            const state = {
+                quizQueue,
+                currentIndex,
+                gridSize,
+                boardLayout,
+                revealedTiles: Array.from(revealedTiles),
+                soundEnabled
+            };
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                showToast('บันทึกข้อมูลเรียบร้อยแล้ว!', 'success');
+                playClickTick();
+            } catch (err) {
+                if (err && (err.name === 'QuotaExceededError' || err.code === 22)) {
+                    showToast('พื้นที่จัดเก็บเต็ม! กรุณาลบรูปขนาดใหญ่บางส่วนก่อนบันทึก', 'error');
+                } else {
+                    showToast('ไม่สามารถบันทึกข้อมูลได้ กรุณาลองใหม่อีกครั้ง', 'error');
+                }
+            }
+        }
+
+        function loadGameState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+
+                const saved = JSON.parse(raw);
+                if (Array.isArray(saved.quizQueue) && saved.quizQueue.length > 0) {
+                    quizQueue = saved.quizQueue;
+                }
+                if (typeof saved.currentIndex === 'number' && saved.currentIndex >= 0 && saved.currentIndex < quizQueue.length) {
+                    currentIndex = saved.currentIndex;
+                }
+                if ([3, 4, 5].includes(saved.gridSize)) {
+                    gridSize = saved.gridSize;
+                }
+                if (saved.boardLayout === 'square' || saved.boardLayout === 'full') {
+                    boardLayout = saved.boardLayout;
+                }
+                if (typeof saved.soundEnabled === 'boolean') {
+                    soundEnabled = saved.soundEnabled;
+                }
+
+                // คืนค่าสถานะแผ่นป้ายที่เปิดไปแล้ว
+                const restoredRevealed = Array.isArray(saved.revealedTiles) ? saved.revealedTiles : [];
+                applyUIState();
+                loadCurrentQuestion(restoredRevealed);
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function openClearConfirmModal() {
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+
+        function closeClearConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+
+        function confirmClearSavedData() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {}
+
+            quizQueue = getDefaultQuestions();
+            currentIndex = 0;
+            gridSize = 4;
+            boardLayout = 'full';
+            soundEnabled = true;
+            revealedTiles.clear();
+
+            applyUIState();
+            loadCurrentQuestion([]);
+            closeClearConfirmModal();
+            showToast('ล้างค่าที่บันทึกและคืนค่าเริ่มต้นแล้ว', 'success');
+        }
+
+        function applyUIState() {
+            // อัปเดตปุ่มขนาดตาราง
+            document.querySelectorAll('.grid-size-btn').forEach(btn => {
+                const size = parseInt(btn.dataset.size, 10);
+                if (size === gridSize) {
+                    btn.className = 'grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-purple-500 text-white border border-purple-500';
+                } else {
+                    btn.className = 'grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200';
+                }
+            });
+
+            // อัปเดตโหมดกระดาน เต็มจอ / จัตุรัส 1:1
+            setBoardLayout(boardLayout, false);
+
+            // อัปเดตปุ่มเสียง
+            const soundIcon = document.getElementById('sound-icon');
+            const soundLabel = document.getElementById('sound-label');
+            if (soundEnabled) {
+                soundIcon.className = 'fa-solid fa-volume-high text-emerald-500';
+                soundLabel.textContent = 'เสียง: เปิด';
+            } else {
+                soundIcon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                soundLabel.textContent = 'เสียง: ปิด';
+            }
+        }
+
+        /* ==========================================================================
+           4. ควบคุมแผงพิธีกร (Slide-Over Drawer)
            ========================================================================== */
         function openDrawer() {
             isDrawerOpen = true;
-            const drawer = document.getElementById('host-drawer');
-            const backdrop = document.getElementById('drawer-backdrop');
-            const toggleBtn = document.getElementById('btn-open-drawer');
-
-            drawer.classList.remove('translate-x-full', 'pointer-events-none');
-            backdrop.classList.remove('opacity-0', 'pointer-events-none');
-            toggleBtn.classList.add('opacity-0', 'pointer-events-none');
+            document.getElementById('host-drawer').classList.remove('translate-x-full', 'pointer-events-none');
+            document.getElementById('drawer-backdrop').classList.remove('opacity-0', 'pointer-events-none');
+            document.getElementById('btn-open-drawer').classList.add('opacity-0', 'pointer-events-none');
         }
 
         function closeDrawer() {
             isDrawerOpen = false;
-            const drawer = document.getElementById('host-drawer');
-            const backdrop = document.getElementById('drawer-backdrop');
-            const toggleBtn = document.getElementById('btn-open-drawer');
-
-            drawer.classList.add('translate-x-full', 'pointer-events-none');
-            backdrop.classList.add('opacity-0', 'pointer-events-none');
-            toggleBtn.classList.remove('opacity-0', 'pointer-events-none');
+            document.getElementById('host-drawer').classList.add('translate-x-full', 'pointer-events-none');
+            document.getElementById('drawer-backdrop').classList.add('opacity-0', 'pointer-events-none');
+            document.getElementById('btn-open-drawer').classList.remove('opacity-0', 'pointer-events-none');
         }
 
         function toggleDrawer() {
@@ -405,16 +647,16 @@
         }
 
         /* ==========================================================================
-           4. ระบบเสียงเอฟเฟกต์ (Web Audio API)
+           5. ระบบเสียงเอฟเฟกต์ (Web Audio API)
            ========================================================================== */
         let audioCtx = null;
 
         function initAudio() {
             if (!audioCtx) {
                 const AudioContext = window.AudioContext || window.webkitAudioContext;
-                audioCtx = new AudioContext();
+                if (AudioContext) audioCtx = new AudioContext();
             }
-            if (audioCtx.state === 'suspended') {
+            if (audioCtx && audioCtx.state === 'suspended') {
                 audioCtx.resume();
             }
         }
@@ -423,17 +665,18 @@
             if (!soundEnabled) return;
             try {
                 initAudio();
+                if (!audioCtx) return;
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(520, audioCtx.currentTime);
                 osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.08);
-                gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.22, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.14);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start();
-                osc.stop(audioCtx.currentTime + 0.12);
+                osc.stop(audioCtx.currentTime + 0.14);
             } catch (e) {}
         }
 
@@ -441,19 +684,20 @@
             if (!soundEnabled) return;
             try {
                 initAudio();
+                if (!audioCtx) return;
                 const notes = [523.25, 659.25, 783.99, 1046.50];
                 notes.forEach((freq, idx) => {
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
                     osc.type = 'triangle';
-                    const startTime = audioCtx.currentTime + (idx * 0.09);
+                    const startTime = audioCtx.currentTime + (idx * 0.08);
                     osc.frequency.setValueAtTime(freq, startTime);
-                    gain.gain.setValueAtTime(0.2, startTime);
-                    gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.35);
+                    gain.gain.setValueAtTime(0.18, startTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.34);
                     osc.connect(gain);
                     gain.connect(audioCtx.destination);
                     osc.start(startTime);
-                    osc.stop(startTime + 0.35);
+                    osc.stop(startTime + 0.34);
                 });
             } catch (e) {}
         }
@@ -462,67 +706,91 @@
             if (!soundEnabled) return;
             try {
                 initAudio();
+                if (!audioCtx) return;
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
                 osc.type = 'sine';
-                osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                osc.frequency.setValueAtTime(420, audioCtx.currentTime);
                 gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
-                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.04);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.045);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start();
-                osc.stop(audioCtx.currentTime + 0.04);
+                osc.stop(audioCtx.currentTime + 0.045);
             } catch (e) {}
         }
 
         function toggleSound() {
             soundEnabled = !soundEnabled;
-            const icon = document.getElementById('sound-icon');
-            const label = document.getElementById('sound-label');
+            applyUIState();
             if (soundEnabled) {
-                icon.className = 'fa-solid fa-volume-high text-emerald-500';
-                label.textContent = 'เสียง: เปิด';
                 showToast('เปิดเสียงเอฟเฟกต์แล้ว');
                 playPopSound();
             } else {
-                icon.className = 'fa-solid fa-volume-xmark text-slate-400';
-                label.textContent = 'เสียง: ปิด';
                 showToast('ปิดเสียงเอฟเฟกต์แล้ว');
             }
         }
 
         /* ==========================================================================
-           5. ฟังก์ชันจัดการตารางและหน้าจอเกม
+           6. จัดการกระดานเกม ตารางแผ่นป้าย และโหมดสี่เหลี่ยมจัตุรัส
            ========================================================================== */
-        function loadCurrentQuestion() {
-            if (quizQueue.length === 0) return;
-            const currentItem = quizQueue[currentIndex];
-            
-            document.getElementById('mystery-image').src = currentItem.src;
-            document.getElementById('answer-input').value = currentItem.answer || '';
-            document.getElementById('total-images-count').textContent = quizQueue.length;
-            
-            hideAnswerBanner();
-            renderQueueDots();
-            buildGrid();
+        function setBoardLayout(mode, notify = true) {
+            boardLayout = mode === 'square' ? 'square' : 'full';
+            const board = document.getElementById('board-wrapper');
+            if (boardLayout === 'square') {
+                board.classList.remove('board-full');
+                board.classList.add('board-square');
+            } else {
+                board.classList.remove('board-square');
+                board.classList.add('board-full');
+            }
+
+            document.querySelectorAll('.layout-btn').forEach(btn => {
+                const isActive = btn.dataset.layout === boardLayout;
+                if (isActive) {
+                    btn.className = 'layout-btn btn-pastel py-1.5 rounded-xl text-xs font-semibold bg-indigo-500 text-white border border-indigo-500 flex items-center justify-center gap-1.5';
+                } else {
+                    btn.className = 'layout-btn btn-pastel py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-600 border border-slate-200 flex items-center justify-center gap-1.5';
+                }
+            });
+
+            if (notify) {
+                playClickTick();
+                showToast(boardLayout === 'square' ? 'เปลี่ยนเป็นกระดานสี่เหลี่ยมจัตุรัส 1:1' : 'เปลี่ยนเป็นกระดานเต็มจอ');
+            }
         }
 
-        function buildGrid() {
+        function loadCurrentQuestion(initialRevealed = []) {
+            if (quizQueue.length === 0) return;
+            const currentItem = quizQueue[currentIndex];
+
+            document.getElementById('mystery-image').src = currentItem.src;
+            document.getElementById('answer-input').value = currentItem.answer || '';
+            document.getElementById('question-indicator').innerHTML = `<i class="fa-regular fa-images mr-1 text-sky-500"></i> ข้อที่ ${currentIndex + 1} / ${quizQueue.length}`;
+
+            hideAnswerBanner();
+            renderQueueDots();
+            buildGrid(initialRevealed);
+        }
+
+        function buildGrid(initialRevealed = []) {
             const grid = document.getElementById('grid-overlay');
             const totalTiles = gridSize * gridSize;
-            revealedTiles.clear();
-            
+            revealedTiles = new Set(
+                initialRevealed.filter(n => typeof n === 'number' && n >= 1 && n <= totalTiles)
+            );
+
             grid.style.gridTemplateColumns = `repeat(${gridSize}, minmax(0, 1fr))`;
             grid.style.gridTemplateRows = `repeat(${gridSize}, minmax(0, 1fr))`;
             grid.innerHTML = '';
 
-            const fontSizeClass = gridSize === 3 ? 'text-4xl sm:text-6xl' 
-                                : gridSize === 4 ? 'text-3xl sm:text-5xl' 
+            const fontSizeClass = gridSize === 3 ? 'text-4xl sm:text-6xl'
+                                : gridSize === 4 ? 'text-3xl sm:text-5xl'
                                 : 'text-2xl sm:text-4xl';
 
             for (let i = 1; i <= totalTiles; i++) {
                 const tile = document.createElement('div');
-                tile.className = 'game-tile';
+                tile.className = 'game-tile' + (revealedTiles.has(i) ? ' revealed' : '');
                 tile.dataset.index = i;
                 tile.onclick = () => revealTile(i);
 
@@ -571,6 +839,7 @@
                     delay += 25;
                 }
             }
+
             if (newlyOpened > 0) {
                 playRevealAllSound();
                 closeDrawer();
@@ -581,8 +850,7 @@
 
         function resetTiles() {
             revealedTiles.clear();
-            const tiles = document.querySelectorAll('.game-tile');
-            tiles.forEach(tile => {
+            document.querySelectorAll('.game-tile').forEach(tile => {
                 tile.classList.remove('revealed', 'tile-picking');
             });
             hideAnswerBanner();
@@ -635,7 +903,7 @@
                         if (currentTile) currentTile.classList.remove('tile-picking');
                         revealTile(randomIdx);
                         isPickingRandom = false;
-                    }, 150);
+                    }, 140);
                 }
             }, 90);
         }
@@ -648,23 +916,14 @@
         function changeGridSize(newSize) {
             if (gridSize === newSize) return;
             gridSize = newSize;
-
-            document.querySelectorAll('.grid-size-btn').forEach(btn => {
-                const size = parseInt(btn.dataset.size);
-                if (size === newSize) {
-                    btn.className = 'grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-purple-500 text-white border border-purple-500';
-                } else {
-                    btn.className = 'grid-size-btn btn-pastel py-2 rounded-xl text-xs font-bold bg-white text-slate-600 border border-slate-200';
-                }
-            });
-
-            buildGrid();
+            applyUIState();
+            buildGrid([]);
             playClickTick();
             showToast(`เปลี่ยนขนาดตารางเป็น ${newSize} × ${newSize} (${newSize * newSize} ช่อง)`);
         }
 
         /* ==========================================================================
-           6. จัดการคำเฉลย คิวรูปภาพ และอัปโหลดรูปภาพ
+           7. จัดการคำเฉลย คลังโจทย์ และการอัปโหลดรูปภาพ
            ========================================================================== */
         function updateCurrentAnswer(val) {
             if (quizQueue[currentIndex]) {
@@ -709,25 +968,29 @@
             const files = event.target.files;
             if (!files || files.length === 0) return;
 
+            const validFiles = Array.from(files).filter(f => f.type.startsWith('image/'));
+            if (validFiles.length === 0) {
+                showToast('กรุณาเลือกไฟล์รูปภาพที่รองรับ (JPG, PNG, GIF, WebP)', 'error');
+                event.target.value = '';
+                return;
+            }
+
             let loadedCount = 0;
-            const totalFiles = files.length;
             const firstNewIndex = quizQueue.length;
 
-            Array.from(files).forEach(file => {
-                if (!file.type.startsWith('image/')) return;
-
+            validFiles.forEach(file => {
                 const reader = new FileReader();
                 reader.onload = function(e) {
-                    const defaultName = file.name.replace(/\.[^/.]+$/, "");
+                    const defaultName = file.name.replace(/\.[^/.]+$/, '');
                     quizQueue.push({
                         src: e.target.result,
                         answer: defaultName
                     });
                     loadedCount++;
-                    if (loadedCount === totalFiles) {
+                    if (loadedCount === validFiles.length) {
                         currentIndex = firstNewIndex;
-                        loadCurrentQuestion();
-                        showToast(`อัปโหลดเพิ่มแล้ว ${loadedCount} รูป!`);
+                        loadCurrentQuestion([]);
+                        showToast(`อัปโหลดเพิ่มแล้ว ${loadedCount} รูป! (อย่าลืมกดบันทึกข้อมูล)`, 'success');
                     }
                 };
                 reader.readAsDataURL(file);
@@ -738,43 +1001,44 @@
 
         function deleteCurrentImage() {
             if (quizQueue.length <= 1) {
-                showToast('ต้องมีรูปภาพอย่างน้อย 1 ข้อในคิว');
+                showToast('ต้องมีรูปภาพอย่างน้อย 1 ข้อในคิว', 'error');
                 return;
             }
             quizQueue.splice(currentIndex, 1);
             if (currentIndex >= quizQueue.length) {
                 currentIndex = quizQueue.length - 1;
             }
-            loadCurrentQuestion();
+            loadCurrentQuestion([]);
             showToast('ลบข้อปัจจุบันเรียบร้อยแล้ว');
         }
 
         function prevImage() {
             if (quizQueue.length <= 1) return;
             currentIndex = (currentIndex - 1 + quizQueue.length) % quizQueue.length;
-            loadCurrentQuestion();
+            loadCurrentQuestion([]);
         }
 
         function nextImage() {
             if (quizQueue.length <= 1) return;
             currentIndex = (currentIndex + 1) % quizQueue.length;
-            loadCurrentQuestion();
+            loadCurrentQuestion([]);
         }
 
         function renderQueueDots() {
             const container = document.getElementById('queue-dots');
             container.innerHTML = '';
 
-            quizQueue.forEach((item, idx) => {
+            quizQueue.forEach((_, idx) => {
                 const dot = document.createElement('button');
+                dot.type = 'button';
                 dot.onclick = () => {
                     currentIndex = idx;
-                    loadCurrentQuestion();
+                    loadCurrentQuestion([]);
                 };
                 const isActive = idx === currentIndex;
                 dot.className = `px-2.5 py-1 rounded-full text-[11px] font-bold transition-all whitespace-nowrap ${
-                    isActive 
-                        ? 'bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow' 
+                    isActive
+                        ? 'bg-gradient-to-r from-pink-500 to-purple-500 text-white shadow'
                         : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'
                 }`;
                 dot.textContent = `${idx + 1}`;
@@ -783,28 +1047,20 @@
         }
 
         /* ==========================================================================
-           7. ฟีเจอร์เต็มจอ (Browser Fullscreen API) ทางลัดคีย์บอร์ด และ Toast
+           8. โหมดเต็มจอ (Fullscreen API), ทางลัดคีย์บอร์ด และ Toast Notification
            ========================================================================== */
         function toggleFullscreen() {
             const docEl = document.documentElement;
-            const icon = document.getElementById('fullscreen-icon');
-            const label = document.getElementById('fullscreen-label');
-
             if (!document.fullscreenElement) {
                 if (docEl.requestFullscreen) {
                     docEl.requestFullscreen().catch(() => {
-                        showToast('เบราว์เซอร์ไม่รองรับโหมดเต็มจอในหน้าต่างนี้');
+                        showToast('เบราว์เซอร์ไม่รองรับโหมดเต็มจอในหน้าต่างนี้', 'error');
                     });
                 }
             } else {
                 if (document.exitFullscreen) {
                     document.exitFullscreen().catch(() => {});
                 }
-            }
-            if (icon && label) {
-                const isFs = Boolean(document.fullscreenElement);
-                icon.className = isFs ? 'fa-solid fa-compress text-indigo-500' : 'fa-solid fa-expand text-indigo-500';
-                label.textContent = isFs ? 'ย่อกลับ' : 'เต็มจอ';
             }
         }
 
@@ -818,12 +1074,16 @@
             }
         });
 
-        // ทางลัดคีย์บอร์ด: H / Space เปิด-ปิด Drawer, Esc ปิด Drawer
         document.addEventListener('keydown', (e) => {
             const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
             const isTyping = tag === 'input' || tag === 'textarea';
 
             if (e.key === 'Escape') {
+                const modal = document.getElementById('confirm-modal');
+                if (!modal.classList.contains('hidden')) {
+                    closeClearConfirmModal();
+                    return;
+                }
                 if (isDrawerOpen) {
                     closeDrawer();
                 }
@@ -837,9 +1097,19 @@
         });
 
         let toastTimer = null;
-        function showToast(message) {
+        function showToast(message, type = 'info') {
             const toast = document.getElementById('toast-box');
+            const icon = document.getElementById('toast-icon');
             document.getElementById('toast-message').textContent = message;
+
+            if (type === 'success') {
+                icon.className = 'fa-solid fa-circle-check text-emerald-400';
+            } else if (type === 'error') {
+                icon.className = 'fa-solid fa-triangle-exclamation text-rose-400';
+            } else {
+                icon.className = 'fa-solid fa-circle-info text-amber-400';
+            }
+
             toast.classList.remove('opacity-0');
             toast.classList.add('opacity-100');
 
@@ -847,12 +1117,16 @@
             toastTimer = setTimeout(() => {
                 toast.classList.remove('opacity-100');
                 toast.classList.add('opacity-0');
-            }, 2200);
+            }, 2400);
         }
 
-        // เริ่มต้นเกมเมื่อโหลดหน้าเว็บเสร็จ
+        // เริ่มต้นเกมและโหลดค่าที่บันทึกไว้เมื่อเปิดหน้าเว็บ
         window.onload = function() {
-            loadCurrentQuestion();
+            const loaded = loadGameState();
+            if (!loaded) {
+                applyUIState();
+                loadCurrentQuestion([]);
+            }
         };
     </script>
 </body>
